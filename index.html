@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>철고 아카이브(CWHS Archive)</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+
+    <header>
+        <div class="logo-area" onclick="switchTab('home')">
+            <span class="logo-badge">기말 개념 완전 정립</span>
+            <h1>철고 아카이브 (CWHS Archive)</h1>
+        </div>
+        <div class="nav-tabs">
+            <button class="nav-btn active" id="tab-btn-home" onclick="switchTab('home')">MAIN</button>
+            <button class="nav-btn" id="tab-btn-wrong" onclick="switchTab('wrong')">오답 노트 (<span id="wrong-count-badge">0</span>)</button>
+            <button class="nav-btn" id="tab-btn-bookmark" onclick="switchTab('bookmark')">별표 노트 (<span id="bookmark-count-badge">0</span>)</button>
+            <button class="nav-btn" id="tab-btn-backup" onclick="switchTab('backup')">백업 생성 / 불러오기</button>
+        </div>
+    </header>
+
+    <main>
+        <!-- TAB 1: HOME / SETUP -->
+        <section id="view-home" class="view-section active">
+            <div class="dashboard-top">
+                <!-- 오늘의 학습 달성률 (배경 #5E6572) -->
+                <div class="card card-status">
+                    <div class="card-title">
+                        <span>오늘의 학습 달성률</span>
+                        <span id="daily-date" style="font-size:0.86rem; font-weight:700;"></span>
+                    </div>
+                    <div class="daily-stats-row">
+                        <div>
+                            <span class="daily-big-num" id="daily-solved">0</span>
+                            <span style="font-weight:800;"> / <span id="daily-goal">30</span> 문제</span>
+                            <button class="goal-edit-btn" onclick="changeDailyGoal()">목표 변경</button>
+                        </div>
+                        <div style="text-align:right; font-size:0.9rem; font-weight:800;">
+                            <div>누적 정답률: <span id="total-accuracy">0%</span></div>
+                            <div style="font-size:0.8rem; margin-top:2px;">총 학습 문항: <span id="total-unique-solved">0</span> / 2,000제</div>
+                        </div>
+                    </div>
+                    <div class="progress-track">
+                        <div class="progress-fill" id="daily-progress-bar"></div>
+                    </div>
+                </div>
+
+                <!-- 과목별 400제 학습 현황 (배경 #5E6572) -->
+                <div class="card card-status">
+                    <div class="card-title">
+                        <span>과목별 400제 학습 현황</span>
+                        <span style="font-size:0.78rem; background:var(--border-top-color); color:var(--bg-light); padding:4px 10px; border-radius:6px; font-weight:800;">클릭 시 과목 바로 선택</span>
+                    </div>
+                    <div class="mastery-grid" id="mastery-grid-container"></div>
+                </div>
+            </div>
+
+            <!-- Setup Card -->
+            <div class="card">
+                <h2 class="card-title">1. 학습할 과목 선택 (과목당 400제 · 총 2,000제)</h2>
+                <div class="subject-grid" id="subject-selector">
+                    <div class="subject-pill selected" data-val="ALL" onclick="selectSubject(this)">
+                        <span>전 과목 통합</span>
+                        <span class="subject-sub-count">2,000문항</span>
+                    </div>
+                    <div class="subject-pill" data-val="독서와 작문" onclick="selectSubject(this)">
+                        <span>독서와 작문</span>
+                        <span class="subject-sub-count">4~6단원 · 400문항</span>
+                    </div>
+                    <div class="subject-pill" data-val="영어II" onclick="selectSubject(this)">
+                        <span>영어II</span>
+                        <span class="subject-sub-count">3·4과·학평 · 400문항</span>
+                    </div>
+                    <div class="subject-pill" data-val="역학과 에너지" onclick="selectSubject(this)">
+                        <span>역학과 에너지</span>
+                        <span class="subject-sub-count">열·단진동 · 400문항</span>
+                    </div>
+                    <div class="subject-pill" data-val="물질과 에너지" onclick="selectSubject(this)">
+                        <span>물질과 에너지</span>
+                        <span class="subject-sub-count">III·IV단원 · 400문항</span>
+                    </div>
+                    <div class="subject-pill" data-val="세포와 물질대사" onclick="selectSubject(this)">
+                        <span>세포와 물질대사</span>
+                        <span class="subject-sub-count">전 단원 · 400문항</span>
+                    </div>
+                </div>
+
+                <!-- 접고 펼칠 수 있는 세로형 세부 단원 선택 -->
+                <div id="unit-selector-wrapper" class="unit-accordion-box" style="display:none;">
+                    <button type="button" class="unit-toggle-header" id="unit-toggle-btn" onclick="toggleUnitAccordion()">
+                        <span id="unit-selected-summary">1-1. 세부 단원 선택 (현재: 전체 단원)</span>
+                        <span id="unit-toggle-indicator">단원 목록 펼치기</span>
+                    </button>
+                    <div class="unit-vertical-list" id="unit-selector"></div>
+                </div>
+
+                <h2 class="card-title" style="margin-top:22px;">2. 문제 유형 선택</h2>
+                <div class="option-row" id="type-selector">
+                    <button class="chip-btn type-chip selected" data-val="ALL" onclick="selectChip(this, 'type')">전 유형 통합</button>
+                    <button class="chip-btn type-chip" data-val="OX" onclick="selectChip(this, 'type')">개념 확인 OX</button>
+                    <button class="chip-btn type-chip" data-val="CHOICE" onclick="selectChip(this, 'type')">개념 완성 5지선다</button>
+                    <button class="chip-btn type-chip" data-val="SHORT" onclick="selectChip(this, 'type')">주요 개념 단답형</button>
+                    <button class="chip-btn type-chip" data-val="ESSAY" onclick="selectChip(this, 'type')">서술형 대비</button>
+                </div>
+
+                <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap:18px; margin-top:22px;">
+                    <div>
+                        <h2 class="card-title" style="margin-bottom:10px;">3. 난이도 필터</h2>
+                        <div class="option-row" id="diff-selector">
+                            <button class="chip-btn diff-chip selected" data-val="ALL" onclick="selectChip(this, 'diff')">전체 난이도</button>
+                            <button class="chip-btn diff-chip" data-val="하" onclick="selectChip(this, 'diff')">하 (기초)</button>
+                            <button class="chip-btn diff-chip" data-val="중" onclick="selectChip(this, 'diff')">중 (핵심)</button>
+                            <button class="chip-btn diff-chip" data-val="상" onclick="selectChip(this, 'diff')">상 (심화)</button>
+                        </div>
+                    </div>
+                    <div>
+                        <h2 class="card-title" style="margin-bottom:10px;">4. 출제 우선순위</h2>
+                        <div class="option-row" id="mode-selector">
+                            <button class="chip-btn mode-chip selected" data-val="UNSOLVED_FIRST" onclick="selectChip(this, 'filterMode')">안 푼 문제 우선</button>
+                            <button class="chip-btn mode-chip" data-val="RANDOM" onclick="selectChip(this, 'filterMode')">완전 무작위</button>
+                            <button class="chip-btn mode-chip" data-val="WRONG_ONLY" onclick="selectChip(this, 'filterMode')">오답만</button>
+                            <button class="chip-btn mode-chip" data-val="BOOKMARK_ONLY" onclick="selectChip(this, 'filterMode')">별표만</button>
+                        </div>
+                    </div>
+                </div>
+
+                <h2 class="card-title" style="margin-top:22px;">5. 학습할 문항 수</h2>
+                <div class="option-row" id="count-selector">
+                    <button class="chip-btn count-chip selected" data-val="10" onclick="selectChip(this, 'count')">10문제</button>
+                    <button class="chip-btn count-chip" data-val="20" onclick="selectChip(this, 'count')">20문제</button>
+                    <button class="chip-btn count-chip" data-val="30" onclick="selectChip(this, 'count')">30문제</button>
+                    <button class="chip-btn count-chip" data-val="50" onclick="selectChip(this, 'count')">50문제</button>
+                    <button class="chip-btn count-chip" data-val="100" onclick="selectChip(this, 'count')">100문제</button>
+                    <button class="chip-btn count-chip" data-val="200" onclick="selectChip(this, 'count')">200문제</button>
+                </div>
+
+                <button class="start-btn" id="main-start-btn" onclick="startQuizSession('custom')">학습 시작하기</button>
+            </div>
+        </section>
+
+        <!-- TAB 2: QUIZ SESSION -->
+        <section id="view-quiz" class="view-section">
+            <div class="card slide-in" id="quiz-card-box">
+                <div class="quiz-header-bar">
+                    <div class="badge-group">
+                        <span class="q-badge" id="quiz-badge">과목 | 유형</span>
+                        <span class="q-badge-unit" id="quiz-unit-badge">단원</span>
+                        <span class="q-badge-diff" id="quiz-diff-badge">난이도</span>
+                    </div>
+                    <div class="badge-group">
+                        <div class="live-score-pill">
+                            <span>정답 <span id="session-score-o">0</span></span>
+                            <span>오답 <span id="session-score-x">0</span></span>
+                            <span style="border-left:1.5px solid var(--border-top-color); padding-left:10px;" id="quiz-progress-text">1 / 10</span>
+                        </div>
+                        <button class="bookmark-btn" id="quiz-bookmark-btn" onclick="toggleCurrentBookmark()" title="단축키: B">별표</button>
+                    </div>
+                </div>
+
+                <div class="progress-track" style="margin-bottom:18px; height:10px;">
+                    <div class="progress-fill" id="session-progress-bar"></div>
+                </div>
+
+                <div>
+                    <span class="q-concept-line" id="quiz-concept-tag">핵심 개념</span>
+                </div>
+
+                <div class="q-title" id="quiz-question">문제가 여기에 표시됩니다.</div>
+
+                <!-- Dynamic Answer Area -->
+                <div id="quiz-answer-area"></div>
+
+                <button class="start-btn" id="btn-submit" onclick="checkAnswer()">정답 제출하기 (Enter)</button>
+                <button class="start-btn" id="btn-next" style="display:none;" onclick="nextQuestion()">다음 문제로 (Enter / Space)</button>
+
+                <div class="feedback-box" id="quiz-feedback"></div>
+            </div>
+
+            <div class="shortcut-hint-bar">
+                <div>
+                    <strong>빠른 단축키:</strong>
+                    OX 선택 <kbd>1</kbd>·<kbd>O</kbd> / <kbd>2</kbd>·<kbd>X</kbd> &nbsp;|&nbsp;
+                    5지선다 <kbd>1</kbd>~<kbd>5</kbd> &nbsp;|&nbsp;
+                    제출·다음 <kbd>Enter</kbd> &nbsp;|&nbsp;
+                    별표 <kbd>B</kbd>
+                </div>
+                <button class="chip-btn" style="padding:7px 14px; font-size:0.84rem;" onclick="confirmExitQuiz()">학습 종료하고 나가기</button>
+            </div>
+        </section>
+
+        <!-- TAB 2-B: SESSION RESULT SCREEN -->
+        <section id="view-result" class="view-section">
+            <div class="card" style="text-align:center; padding:36px 24px;">
+                <span class="logo-badge" style="font-size:0.95rem;">SESSION COMPLETE</span>
+                <h2 style="font-size:2rem; font-weight:900; margin:14px 0 6px 0;">학습 세션 완료</h2>
+                <p id="result-subtitle" style="font-weight:700; margin:0;">오늘도 목표에 한 걸음 더 가까워졌습니다.</p>
+
+                <div class="result-stats-grid">
+                    <div class="result-stat-box">
+                        <span style="font-weight:800; font-size:0.9rem;">이번 세션 정답률</span>
+                        <span class="result-stat-num" id="res-accuracy">100%</span>
+                    </div>
+                    <div class="result-stat-box">
+                        <span style="font-weight:800; font-size:0.9rem;">맞힌 문항 / 전체</span>
+                        <span class="result-stat-num" id="res-score">10 / 10</span>
+                    </div>
+                    <div class="result-stat-box">
+                        <span style="font-weight:800; font-size:0.9rem;">이번 세션 오답</span>
+                        <span class="result-stat-num" id="res-wrong-count">0문항</span>
+                    </div>
+                </div>
+
+                <div style="display:flex; flex-wrap:wrap; gap:12px; justify-content:center; margin-top:24px;">
+                    <button class="start-btn" id="btn-retry-session-wrong" style="width:auto; padding:16px 28px; margin:0;" onclick="retrySessionWrongs()">
+                        이번 세션 틀린 문제만 즉시 복습
+                    </button>
+                    <button class="start-btn" style="width:auto; padding:16px 28px; margin:0;" onclick="startQuizSession('custom')">
+                        같은 조건으로 새 세트 풀기
+                    </button>
+                    <button class="start-btn" style="width:auto; padding:16px 28px; margin:0;" onclick="switchTab('home')">
+                        학습 설정으로 돌아가기
+                    </button>
+                </div>
+            </div>
+
+            <div id="session-review-wrapper" class="card" style="display:none;">
+                <h3 class="card-title">이번 세션에서 틀린 문제 요약</h3>
+                <div id="session-wrong-list" style="display:flex; flex-direction:column; gap:12px;"></div>
+            </div>
+        </section>
+
+        <!-- TAB 3: WRONG ANSWERS ARCHIVE -->
+        <section id="view-wrong" class="view-section">
+            <div class="card">
+                <div class="card-title">
+                    <span>오답 아카이브 (틀린 문제 집중 복습)</span>
+                    <span id="wrong-total-label" class="logo-badge">총 0문항</span>
+                </div>
+                <p style="margin:0 0 16px 0; font-weight:700; font-size:0.95rem;">
+                    틀렸던 문제들을 다시 풀고 맞히면 오답 노트에서 자동으로 해제됩니다. 아래 필터로 특정 과목·유형의 오답만 골라 풀 수도 있습니다.
+                </p>
+                <div class="filter-bar" style="margin-bottom:14px;">
+                    <select id="wrong-subj-filter" class="select-filter" onchange="renderWrongList()">
+                        <option value="ALL">전 과목 오답</option>
+                        <option value="독서와 작문">독서와 작문</option>
+                        <option value="영어II">영어II</option>
+                        <option value="역학과 에너지">역학과 에너지</option>
+                        <option value="물질과 에너지">물질과 에너지</option>
+                        <option value="세포와 물질대사">세포와 물질대사</option>
+                    </select>
+                    <select id="wrong-type-filter" class="select-filter" onchange="renderWrongList()">
+                        <option value="ALL">모든 유형</option>
+                        <option value="OX">개념 확인 OX</option>
+                        <option value="CHOICE">5지선다 객관식</option>
+                        <option value="SHORT">주요 개념 단답형</option>
+                        <option value="ESSAY">서술형 대비</option>
+                    </select>
+                    <input type="text" id="wrong-search-input" class="search-input" placeholder="오답 내 키워드 검색..." oninput="renderWrongList()">
+                </div>
+                <button class="start-btn" style="margin-top:0;" onclick="startQuizSession('wrong')">
+                    현재 필터된 오답 문제 다시 풀기
+                </button>
+            </div>
+            <div id="wrong-list-container" style="display:flex; flex-direction:column; gap:12px;"></div>
+        </section>
+
+        <!-- TAB 4: BOOKMARK ARCHIVE -->
+        <section id="view-bookmark" class="view-section">
+            <div class="card">
+                <div class="card-title">
+                    <span>별표(북마크) 아카이브</span>
+                    <span id="bookmark-total-label" class="logo-badge">총 0문항</span>
+                </div>
+                <p style="margin:0 0 16px 0; font-weight:700; font-size:0.95rem;">
+                    문제 풀이 중 헷갈리거나 시험 직전에 꼭 다시 보고 싶은 문제를 별표로 저장해 두고 모아 풀 수 있습니다.
+                </p>
+                <button class="start-btn" style="margin-top:0;" onclick="startQuizSession('bookmark')">
+                    별표 저장한 문제만 모아 풀기
+                </button>
+            </div>
+            <div id="bookmark-list-container" style="display:flex; flex-direction:column; gap:12px;"></div>
+        </section>
+
+        <!-- TAB 5: BACKUP (파일 업로드 현황 제거 완료) -->
+        <section id="view-backup" class="view-section">
+            <div class="card">
+                <h2 class="card-title">학습 데이터 백업 및 복원</h2>
+                <p style="font-size:0.95rem; font-weight:600; margin-bottom:20px;">
+                    브라우저 캐시를 지우거나 다른 기기(스마트폰, 태블릿, PC)로 옮겨서 공부할 때 아래 버튼으로 학습 기록 파일(JSON)을 저장하고 불러오세요.
+                </p>
+                <div class="backup-actions">
+                    <button class="start-btn" style="margin:0;" onclick="exportBackup()">
+                        백업 파일 생성 (다운로드)
+                    </button>
+                    <label class="file-upload-label">
+                        백업 파일 불러오기
+                        <input type="file" id="import-file" accept=".json" style="display:none;" onchange="importBackup(event)">
+                    </label>
+                </div>
+                <div style="margin-top:20px; text-align:right;">
+                    <button class="chip-btn" style="font-size:0.85rem;" onclick="resetAllData()">모든 학습 데이터 초기화</button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- 2,000문항 데이터 및 메인 로직 스크립트 분리 로드 -->
+    <script src="questions.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
